@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung (connect-src 'none'). Alle Daten bleiben lokal.
-     Erlaubt ist nur das Laden der App-Symbole und des Manifests vom eigenen Speicherort. -->
+     Erlaubt ist nur das Laden der App-Symbole und des Manifests vom eigenen Speicherort.
+     Ist in feedback.config.json ein Feedback-Dienst eingetragen, setzt der Build genau dessen Adresse in connect-src ein –
+     nur der Feedback-Dialog nutzt sie und sendet ausschließlich den dort eingegebenen Text. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src data:; connect-src 'none'; form-action 'none'">
 <!-- Web-App auf dem Home-Bildschirm (iPad/iPhone, Android, Desktop) -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +27,7 @@
 <body>
 <header id="hdr">
   <h1>Personalplanung Fakultät IuI</h1>
+  <button id="fbBtn" class="fb-btn" type="button" title="Rückmeldung zu Fehlern, Verbesserungen oder allgemein geben – ohne GitHub-Konto">💬 Feedback</button>
   <span class="file" id="fileInfo"></span>
   <div class="ctl hidden gs" data-loaded id="gsWrap">
     <div class="gs-box">
@@ -533,6 +536,40 @@
   <div class="dk-bar"><b>Dokumentation nach § 18 LVVO</b><span class="dk-sp"></span>
     <button id="dkPrint">Drucken / PDF</button><button id="dkSave">Als HTML speichern</button><button id="dkClose" aria-label="Schließen">✕ Schließen</button></div>
   <div id="dkBody" class="dk-body"></div>
+</div>
+<!-- Feedback-Dialog -->
+<div id="fbOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+  <div class="pd-box" style="max-width:640px">
+    <div class="pd-head"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" type="button" aria-label="Schließen">✕</button></div>
+    <div id="fbForm">
+      <p class="note" style="margin-top:0">Ihre Rückmeldung geht direkt an das Entwicklungsteam. Ein GitHub-Konto ist nicht nötig.</p>
+      <p class="note sev-W hidden" id="fbOff">Der Feedback-Dienst ist in dieser Fassung noch nicht eingerichtet – Senden ist deshalb nicht möglich.</p>
+      <div class="pf">
+        <label>Kategorie</label>
+        <div class="seg" id="fbCat" role="radiogroup"><button type="button" data-v="fehler" class="on">Fehler</button><button type="button" data-v="verbesserung">Verbesserung</button><button type="button" data-v="allgemein">Allgemein</button></div>
+        <label for="fbSubj">Betreff</label>
+        <input id="fbSubj" type="text" maxlength="100" placeholder="optional, z. B. „Forecast zeigt falsche Abgänge“">
+        <label for="fbText">Beschreibung</label>
+        <div><textarea id="fbText" rows="7" maxlength="4000" placeholder="Was ist passiert, was haben Sie erwartet? Bei Fehlern: Welche Schritte führen dorthin?"></textarea>
+          <div class="note" style="text-align:right" id="fbCount"></div></div>
+        <label for="fbName">Ihr Name</label>
+        <input id="fbName" type="text" maxlength="100" placeholder="optional – erscheint im Issue als Absender" autocomplete="name">
+        <label>Technische Angaben</label>
+        <div><label class="ctl"><input type="checkbox" id="fbCtx" checked> mitsenden (hilft bei der Fehlersuche)</label>
+          <ul class="fb-ctx" id="fbCtxList"></ul></div>
+      </div>
+      <input id="fbWebsite" class="fb-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Website">
+      <p class="fb-warn sev-W hidden" id="fbWarn"></p>
+      <p class="note">🔒 Gesendet wird nur, was Sie hier sehen – keine Daten aus der geladenen Tabelle. Bitte keine Namen, Personalnummern oder anderen
+        personenbezogenen Daten von Beschäftigten eintragen.</p>
+      <div class="row" style="justify-content:flex-end;margin:10px 0 0;align-items:flex-start"><span id="fbStatus" class="fb-status"></span>
+        <button id="fbCancel" type="button">Abbrechen</button><button id="fbSend" type="button" class="primary">Senden</button></div>
+    </div>
+    <div id="fbDone" class="hidden">
+      <p style="font-size:16px">✅ Vielen Dank! <span id="fbDoneText"></span></p>
+      <div class="row" style="justify-content:flex-end"><button id="fbAgain" type="button">Weitere Rückmeldung</button><button id="fbDoneClose" type="button" class="primary">Schließen</button></div>
+    </div>
+  </div>
 </div>
 <div id="pdOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
   <div class="pd-box">

@@ -44,3 +44,25 @@ test('styles.css: keine Deklarationen außerhalb von Regeln (sonst verwirft der 
   }
   assert.equal(depth, 0, 'nicht geschlossene Klammer');
 });
+
+test('Feedback: ohne eingetragene Adresse bleibt die Anwendung ohne Netzwerkzugriff', () => {
+  const cfg = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'feedback.config.json'), 'utf8'));
+  if (cfg.url) return;   // Adresse eingetragen: siehe nächster Test
+  assert.match(fs.readFileSync(OUT, 'utf8'), /var FEEDBACK_URL = ""/);
+});
+
+test('Feedback: eingetragene Adresse öffnet connect-src nur für genau diese Herkunft', () => {
+  const old = process.env.FEEDBACK_URL;
+  try {
+    process.env.FEEDBACK_URL = 'https://iui-feedback.beispiel.workers.dev/';
+    const html = buildHtml();
+    const p = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+    assert.match(p, /connect-src https:\/\/iui-feedback\.beispiel\.workers\.dev;/);
+    assert.doesNotMatch(p, /connect-src 'none'/);
+    assert.doesNotMatch(p.replace('https://iui-feedback.beispiel.workers.dev', ''), /https?:|\*/, 'sonst keine externen Quellen');
+    assert.match(p, /default-src 'none'/); assert.match(p, /form-action 'none'/);
+    assert.match(html, /var FEEDBACK_URL = "https:\/\/iui-feedback\.beispiel\.workers\.dev\/"/);
+    process.env.FEEDBACK_URL = 'http://boese.example.com/';
+    assert.throws(() => buildHtml(), /https/);
+  } finally { if (old == null) delete process.env.FEEDBACK_URL; else process.env.FEEDBACK_URL = old; }
+});
