@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Adresse des Feedback-Dienstes (Cloudflare Worker, siehe feedback-worker/ANLEITUNG.md). Leer = Feedback-Dialog ohne Senden, Anwendung ganz ohne Netzwerkzugriff. Nach Änderung: npm run build.",
+  "url": ""
+}

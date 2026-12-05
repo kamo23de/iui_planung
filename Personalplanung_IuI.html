@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung (connect-src 'none'). Alle Daten bleiben lokal.
-     Erlaubt ist nur das Laden der App-Symbole und des Manifests vom eigenen Speicherort. -->
+     Erlaubt ist nur das Laden der App-Symbole und des Manifests vom eigenen Speicherort.
+     Ist in feedback.config.json ein Feedback-Dienst eingetragen, setzt der Build genau dessen Adresse in connect-src ein –
+     nur der Feedback-Dialog nutzt sie und sendet ausschließlich den dort eingegebenen Text. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src data:; connect-src 'none'; form-action 'none'">
 <!-- Web-App auf dem Home-Bildschirm (iPad/iPhone, Android, Desktop) -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -259,11 +261,25 @@ td.g-na{color:var(--muted)}
 .flow .fout{color:var(--neg)}
 tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 .ratio-sep{align-self:center;font-size:28px;color:var(--muted);font-weight:300}
+
+/* Feedback */
+.fb-btn{font-size:12.5px;padding:4px 10px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);cursor:pointer}
+.fb-btn:hover{color:var(--text-primary);border-color:var(--accent)}
+#fbOverlay .pf{grid-template-columns:130px 1fr}
+#fbOverlay textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);resize:vertical}
+#fbOverlay .pf input[type=text]{width:100%;box-sizing:border-box}
+.fb-ctx{margin:4px 0 0;padding-left:18px;font-size:11.5px;color:var(--text-secondary);word-break:break-word}
+.fb-ctx.off{text-decoration:line-through;opacity:.6}
+.fb-hp{position:absolute;left:-10000px;width:1px;height:1px;opacity:0}
+.fb-warn{border:1px solid var(--warning);border-radius:6px;padding:8px 10px;font-size:13px}
+.fb-status{flex:1;font-size:13px}
+@media print{.fb-btn{display:none}}
 </style>
 </head>
 <body>
 <header id="hdr">
   <h1>Personalplanung Fakultät IuI</h1>
+  <button id="fbBtn" class="fb-btn" type="button" title="Rückmeldung zu Fehlern, Verbesserungen oder allgemein geben – ohne GitHub-Konto">💬 Feedback</button>
   <span class="file" id="fileInfo"></span>
   <div class="ctl hidden gs" data-loaded id="gsWrap">
     <div class="gs-box">
@@ -772,6 +788,40 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="dk-bar"><b>Dokumentation nach § 18 LVVO</b><span class="dk-sp"></span>
     <button id="dkPrint">Drucken / PDF</button><button id="dkSave">Als HTML speichern</button><button id="dkClose" aria-label="Schließen">✕ Schließen</button></div>
   <div id="dkBody" class="dk-body"></div>
+</div>
+<!-- Feedback-Dialog -->
+<div id="fbOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+  <div class="pd-box" style="max-width:640px">
+    <div class="pd-head"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" type="button" aria-label="Schließen">✕</button></div>
+    <div id="fbForm">
+      <p class="note" style="margin-top:0">Ihre Rückmeldung geht direkt an das Entwicklungsteam. Ein GitHub-Konto ist nicht nötig.</p>
+      <p class="note sev-W hidden" id="fbOff">Der Feedback-Dienst ist in dieser Fassung noch nicht eingerichtet – Senden ist deshalb nicht möglich.</p>
+      <div class="pf">
+        <label>Kategorie</label>
+        <div class="seg" id="fbCat" role="radiogroup"><button type="button" data-v="fehler" class="on">Fehler</button><button type="button" data-v="verbesserung">Verbesserung</button><button type="button" data-v="allgemein">Allgemein</button></div>
+        <label for="fbSubj">Betreff</label>
+        <input id="fbSubj" type="text" maxlength="100" placeholder="optional, z. B. „Forecast zeigt falsche Abgänge“">
+        <label for="fbText">Beschreibung</label>
+        <div><textarea id="fbText" rows="7" maxlength="4000" placeholder="Was ist passiert, was haben Sie erwartet? Bei Fehlern: Welche Schritte führen dorthin?"></textarea>
+          <div class="note" style="text-align:right" id="fbCount"></div></div>
+        <label for="fbName">Ihr Name</label>
+        <input id="fbName" type="text" maxlength="100" placeholder="optional – erscheint im Issue als Absender" autocomplete="name">
+        <label>Technische Angaben</label>
+        <div><label class="ctl"><input type="checkbox" id="fbCtx" checked> mitsenden (hilft bei der Fehlersuche)</label>
+          <ul class="fb-ctx" id="fbCtxList"></ul></div>
+      </div>
+      <input id="fbWebsite" class="fb-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Website">
+      <p class="fb-warn sev-W hidden" id="fbWarn"></p>
+      <p class="note">🔒 Gesendet wird nur, was Sie hier sehen – keine Daten aus der geladenen Tabelle. Bitte keine Namen, Personalnummern oder anderen
+        personenbezogenen Daten von Beschäftigten eintragen.</p>
+      <div class="row" style="justify-content:flex-end;margin:10px 0 0;align-items:flex-start"><span id="fbStatus" class="fb-status"></span>
+        <button id="fbCancel" type="button">Abbrechen</button><button id="fbSend" type="button" class="primary">Senden</button></div>
+    </div>
+    <div id="fbDone" class="hidden">
+      <p style="font-size:16px">✅ Vielen Dank! <span id="fbDoneText"></span></p>
+      <div class="row" style="justify-content:flex-end"><button id="fbAgain" type="button">Weitere Rückmeldung</button><button id="fbDoneClose" type="button" class="primary">Schließen</button></div>
+    </div>
+  </div>
 </div>
 <div id="pdOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
   <div class="pd-box">
@@ -4580,6 +4630,179 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (t === "plan") renderPlan();
   }
 
+  // src/js/feedback.js
+  var FEEDBACK_URL = "";
+  var feedbackUrl = () => FEEDBACK_URL.startsWith("/*") ? "" : FEEDBACK_URL;
+  var FB_CATS = { fehler: "Fehler", verbesserung: "Verbesserung", allgemein: "Allgemein" };
+  var FB_LIMITS = { text: [10, 4e3], title: 100, name: 100 };
+  var FB = { cat: "fehler", confirmed: false, sending: false };
+  function fbContext() {
+    const tab = document.querySelector("#tabs button.on");
+    return {
+      view: S.raw ? tab ? tab.childNodes[0].textContent.trim() : "" : "Startseite",
+      data: S.raw ? S.isDemo ? "Demodaten" : "eigene Tabelle" : "keine Daten geladen",
+      screen: `${innerWidth} × ${innerHeight}`,
+      browser: navigator.userAgent
+    };
+  }
+  function fbPayload({ category, title = "", text = "", name = "", website = "", withContext = true }, context) {
+    const p = { category, title: title.trim(), text: text.trim(), name: name.trim(), website };
+    if (withContext && context) p.context = context;
+    return p;
+  }
+  function fbValidate(p) {
+    const e = [];
+    if (!(p.category in FB_CATS)) e.push("Bitte eine Kategorie wählen.");
+    if (p.text.length < FB_LIMITS.text[0]) e.push(`Bitte beschreiben Sie Ihr Anliegen etwas ausführlicher (mindestens ${FB_LIMITS.text[0]} Zeichen).`);
+    if (p.text.length > FB_LIMITS.text[1]) e.push(`Die Beschreibung ist zu lang (höchstens ${FB_LIMITS.text[1]} Zeichen).`);
+    if (p.title.length > FB_LIMITS.title) e.push(`Der Betreff ist zu lang (höchstens ${FB_LIMITS.title} Zeichen).`);
+    if (p.name.length > FB_LIMITS.name) e.push(`Der Name ist zu lang (höchstens ${FB_LIMITS.name} Zeichen).`);
+    return e;
+  }
+  function fbPersonalHits(text, recs) {
+    if (!recs || !recs.length) return [];
+    const names = /* @__PURE__ */ new Set(), pnrs = /* @__PURE__ */ new Set();
+    for (const r of recs) {
+      for (const n of [r.name, r.vorname]) for (const w of String(n || "").split(/[\s,-]+/)) if (w.length >= 3) names.add(w.toLowerCase());
+      if (r.pnr && String(r.pnr).length >= 4) pnrs.add(String(r.pnr));
+    }
+    const hits = /* @__PURE__ */ new Set();
+    for (const t of String(text).split(/[^\p{L}\p{N}]+/u)) {
+      if (!t) continue;
+      if (/^\d+$/.test(t) ? pnrs.has(t) : t[0] === t[0].toUpperCase() && names.has(t.toLowerCase())) hits.add(t);
+    }
+    return [...hits];
+  }
+  var formEl = (id) => $("#" + id);
+  function setCat(c) {
+    FB.cat = c;
+    $$("#fbCat button").forEach((b) => b.classList.toggle("on", b.dataset.v === c));
+  }
+  function fbStatus(html, cls = "") {
+    const el = formEl("fbStatus");
+    el.className = "fb-status " + cls;
+    el.innerHTML = html;
+  }
+  function counter() {
+    const n = formEl("fbText").value.trim().length;
+    formEl("fbCount").textContent = `${n} / ${FB_LIMITS.text[1]}`;
+  }
+  function showContext() {
+    const c = fbContext();
+    formEl("fbCtxList").innerHTML = [["Ansicht", c.view], ["Daten", c.data], ["Bildschirm", c.screen], ["Browser", c.browser]].map(([k, v]) => `<li><b>${k}:</b> ${esc(v)}</li>`).join("");
+  }
+  function openFeedback() {
+    FB.confirmed = false;
+    FB.sending = false;
+    formEl("fbForm").classList.remove("hidden");
+    formEl("fbDone").classList.add("hidden");
+    formEl("fbWarn").classList.add("hidden");
+    formEl("fbSend").textContent = "Senden";
+    formEl("fbSend").disabled = false;
+    const url = feedbackUrl();
+    formEl("fbOff").classList.toggle("hidden", !!url);
+    formEl("fbSend").disabled = !url;
+    fbStatus("");
+    setCat(FB.cat);
+    counter();
+    showContext();
+    formEl("fbOverlay").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => formEl("fbText").focus(), 30);
+  }
+  function closeFeedback() {
+    if (FB.sending) return;
+    formEl("fbOverlay").classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+  function resetForm() {
+    ["fbSubj", "fbText", "fbWebsite"].forEach((id) => {
+      formEl(id).value = "";
+    });
+    counter();
+  }
+  async function sendFeedback() {
+    const url = feedbackUrl();
+    if (!url || FB.sending) return;
+    const p = fbPayload({
+      category: FB.cat,
+      title: formEl("fbSubj").value,
+      text: formEl("fbText").value,
+      name: formEl("fbName").value,
+      website: formEl("fbWebsite").value,
+      withContext: formEl("fbCtx").checked
+    }, fbContext());
+    const errors = fbValidate(p);
+    if (errors.length) {
+      fbStatus(errors.map(esc).join("<br>"), "sev-E");
+      return;
+    }
+    const hits = FB.confirmed ? [] : fbPersonalHits(`${p.title} ${p.text}`, S.isDemo ? [] : S.recs);
+    if (hits.length) {
+      formEl("fbWarn").innerHTML = `⚠ Ihr Text enthält Begriffe, die in der geladenen Tabelle als Name oder Personalnummer vorkommen: <b>${hits.map(esc).join(", ")}</b>.
+      Rückmeldungen sollen keine Personaldaten von Beschäftigten enthalten. Bitte prüfen und ggf. umformulieren – oder bewusst trotzdem senden.`;
+      formEl("fbWarn").classList.remove("hidden");
+      formEl("fbSend").textContent = "Trotzdem senden";
+      FB.confirmed = true;
+      return;
+    }
+    FB.sending = true;
+    formEl("fbSend").disabled = true;
+    fbStatus("Wird gesendet …");
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15e3);
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p), signal: ctl.signal });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (e) {
+      }
+      if (!res.ok || !data.ok) throw new Error(data.error || `Der Feedback-Dienst antwortet mit Status ${res.status}.`);
+      formEl("fbForm").classList.add("hidden");
+      formEl("fbDone").classList.remove("hidden");
+      formEl("fbDoneText").textContent = data.number ? `Ihre Rückmeldung ist als Nr. ${data.number} eingegangen.` : "Ihre Rückmeldung ist eingegangen.";
+      resetForm();
+    } catch (e) {
+      fbStatus(esc(e.name === "AbortError" ? "Der Feedback-Dienst antwortet nicht. Bitte später erneut versuchen." : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Keine Verbindung zum Feedback-Dienst. Bitte Internetverbindung prüfen und erneut versuchen." : e.message) + ' <button type="button" id="fbCopy">Text kopieren</button>', "sev-E");
+      const cp = formEl("fbCopy");
+      if (cp) cp.onclick = () => {
+        try {
+          navigator.clipboard.writeText(formEl("fbText").value);
+          cp.textContent = "Kopiert";
+        } catch (x) {
+        }
+      };
+    } finally {
+      clearTimeout(timer);
+      FB.sending = false;
+      formEl("fbSend").disabled = !feedbackUrl();
+    }
+  }
+  function initFeedback() {
+    formEl("fbBtn").onclick = openFeedback;
+    formEl("fbClose").onclick = closeFeedback;
+    formEl("fbCancel").onclick = closeFeedback;
+    formEl("fbDoneClose").onclick = closeFeedback;
+    formEl("fbAgain").onclick = openFeedback;
+    formEl("fbSend").onclick = sendFeedback;
+    formEl("fbOverlay").onclick = (e) => {
+      if (e.target.id === "fbOverlay") closeFeedback();
+    };
+    $$("#fbCat button").forEach((b) => b.onclick = () => setCat(b.dataset.v));
+    formEl("fbText").oninput = () => {
+      counter();
+      if (FB.confirmed) {
+        FB.confirmed = false;
+        formEl("fbWarn").classList.add("hidden");
+        formEl("fbSend").textContent = "Senden";
+      }
+    };
+    formEl("fbCtx").onchange = (e) => formEl("fbCtxList").classList.toggle("off", !e.target.checked);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !formEl("fbOverlay").classList.contains("hidden")) closeFeedback();
+    });
+  }
+
   // src/js/main.js
   var WIP_KEY = "iui_planung.showWip";
   function setWip(on, persist = true) {
@@ -4675,6 +4898,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   }
   function init() {
     initTableSort();
+    initFeedback();
     chartDefaults();
     const n = /* @__PURE__ */ new Date();
     S.today = toDay(n.getFullYear(), n.getMonth() + 1, n.getDate());

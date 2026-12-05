@@ -29,7 +29,7 @@ Zum Ausprobieren gibt es außerdem `testdaten/Testdaten_Personalplanung.xlsx`. D
 
 - Alle Bibliotheken (SheetJS, Chart.js) sind in der HTML-Datei eingebettet. Es wird nichts nachgeladen.
 - SheetJS stammt von https://cdn.sheetjs.com/ (Version 0.20.3), nicht aus dem npm-Register: Dort gibt es nur die veraltete 0.18.5 mit bekannten Schwachstellen (Prototype Pollution, ReDoS). Ein Test stellt sicher, dass mindestens 0.20.2 eingebettet ist.
-- Eine Content-Security-Policy in der Datei verbietet dem Browser jede Netzwerkverbindung.
+- Eine Content-Security-Policy in der Datei verbietet dem Browser jede Netzwerkverbindung. Einzige Ausnahme, sobald eingerichtet: der Feedback-Dienst (siehe unten) – nur zu genau dieser Adresse, und nur der Feedback-Dialog nutzt sie.
 - Die Daten liegen nur im Arbeitsspeicher des Browserfensters und sind nach dem Schließen weg.
 - **Echte Excel-Dateien gehören nicht in dieses Repository** – es ist öffentlich. Die `.gitignore` schließt Excel- und CSV-Dateien aus, ausgenommen die Testdatei.
 
@@ -88,6 +88,12 @@ Das Suchfeld oben in der Kopfzeile steht auf allen Seiten zur Verfügung (Tasten
 - **Laborbereiche und Organisationseinheiten:** Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“). Gleiche Namen in verschiedenen Clustern erscheinen getrennt. **Enter** öffnet die Detailansicht mit passendem Cluster und Filter.
 - Die Auswahlliste ist in dieser Reihenfolge gruppiert: **Personen**, **Laborbereiche**, **Organisationseinheiten** (höchstens 8, 5 und 5 Einträge; weiter tippen grenzt ein).
 - **Tab** vervollständigt wie in der Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer (grau angezeigt), über alle drei Gruppen hinweg; ist nichts mehr zu ergänzen, springt Tab durch die Liste. **↑/↓** wählen, **Esc** schließt. Bei mehreren Treffern markiert das erste **Enter** den obersten, das zweite öffnet ihn.
+
+### Feedback
+
+Der Knopf **💬 Feedback** in der Kopfzeile öffnet einen Dialog mit den Kategorien **Fehler**, **Verbesserung** und **Allgemein**. Die Rückmeldung landet als Issue in einem privaten GitHub-Repository – ohne GitHub-Konto; der eigene Name kann optional angegeben werden. Gesendet wird nur der Dialoginhalt und (abwählbar) Ansicht, Art der Daten, Bildschirmgröße und Browser, nie Daten aus der Tabelle. Stehen Namen oder Personalnummern aus der geladenen Tabelle im Text, warnt der Dialog vor dem Senden.
+
+Dazwischen liegt ein kleiner Weiterleitungsdienst (`feedback-worker/`, Cloudflare Worker), der den GitHub-Schlüssel verwahrt. Einrichtung: [feedback-worker/ANLEITUNG.md](feedback-worker/ANLEITUNG.md); danach die Adresse in `feedback.config.json` eintragen und `npm run build`. Solange keine Adresse eingetragen ist, ist Senden gesperrt und die Anwendung bleibt ganz ohne Netzwerkzugriff.
 
 ### Bereiche in Arbeit (WIP)
 

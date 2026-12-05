@@ -19,6 +19,7 @@ import {PLAN, planTouch, renderPlanBadge} from './plan/scenario.js';
 import {renderTimeline} from './plan/timeline.js';
 import {renderPlan, setPlSub} from './plan/view.js';
 import {GS, gsClose, gsKey, gsRender, showInDetail} from './search.js';
+import {initFeedback} from './feedback.js';
 
 /* WIP-Bereiche ein-/ausblenden. Beim Ausblenden wird ein eingerechnetes Szenario abgeschaltet und ein WIP-Reiter verlassen. */
 const WIP_KEY = 'iui_planung.showWip';
@@ -83,6 +84,7 @@ function loadBuffer(buf, name, isDemo) {
 }
 export function init() {
   initTableSort();   // alle Tabellen per Klick auf die Spaltenüberschrift sortierbar
+  initFeedback();    // Feedback-Dialog (Kopfzeile)
   chartDefaults();
   const n = new Date(); S.today = toDay(n.getFullYear(), n.getMonth() + 1, n.getDate());
   $('#today').value = isoD(S.today);

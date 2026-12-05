@@ -1,0 +1,9 @@
+# Nur nötig, wenn der Dienst per Kommandozeile (wrangler deploy) statt über das Cloudflare-Dashboard veröffentlicht wird.
+# Den Schlüssel nie hier eintragen, sondern als Secret setzen:  npx wrangler secret put GITHUB_TOKEN
+name = "iui-feedback"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+GITHUB_REPO = "kamo23de/iui_planung_feedback"
+ALLOWED_ORIGINS = "https://kamo23de.github.io,null"
