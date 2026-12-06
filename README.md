@@ -93,7 +93,7 @@ Das Suchfeld oben in der Kopfzeile steht auf allen Seiten zur Verfügung (Tasten
 
 Der Knopf **💬 Feedback** in der Kopfzeile öffnet einen Dialog mit den Kategorien **Fehler**, **Verbesserung** und **Allgemein**. Die Rückmeldung landet als Issue in einem privaten GitHub-Repository – ohne GitHub-Konto; der eigene Name kann optional angegeben werden. Gesendet wird nur der Dialoginhalt und (abwählbar) Ansicht, Art der Daten, Bildschirmgröße und Browser, nie Daten aus der Tabelle. Stehen Namen oder Personalnummern aus der geladenen Tabelle im Text, warnt der Dialog vor dem Senden.
 
-Dazwischen liegt ein kleiner Weiterleitungsdienst (`feedback-worker/`, Cloudflare Worker), der den GitHub-Schlüssel verwahrt. Einrichtung: [feedback-worker/ANLEITUNG.md](feedback-worker/ANLEITUNG.md); danach die Adresse in `feedback.config.json` eintragen und `npm run build`. Solange keine Adresse eingetragen ist, ist Senden gesperrt und die Anwendung bleibt ganz ohne Netzwerkzugriff.
+Dazwischen liegt ein kleiner Weiterleitungsdienst (`feedback-worker/`, Cloudflare Worker), der den GitHub-Schlüssel verwahrt. Einrichtung: [feedback-worker/ANLEITUNG.md](feedback-worker/ANLEITUNG.md); danach die Adresse in `feedback.config.json` eintragen. Die Veröffentlichung auf GitHub Pages baut die App selbst neu (Workflow `pages.yml`); für die eingecheckte HTML-Datei zusätzlich `npm run build`. Solange keine Adresse eingetragen ist, ist Senden gesperrt und die Anwendung bleibt ganz ohne Netzwerkzugriff.
 
 ### Bereiche in Arbeit (WIP)
 
