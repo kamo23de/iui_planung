@@ -1,0 +1,6 @@
+{
+  "name": "iui-planung-feedback-worker",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker: Feedback aus der Anwendung als GitHub-Issue anlegen"
+}

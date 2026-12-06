@@ -26,15 +26,32 @@ function bundle(options) {
   return res.outputFiles[0].text;
 }
 
-/** Anwendungsskript (alle Module ab src/js/app.js) mit eingebetteten Demodaten. */
+/** Adresse des Feedback-Dienstes aus feedback.config.json („url“); die Umgebungsvariable FEEDBACK_URL hat Vorrang
+ *  (nur für lokale Tests). Leer = kein Feedback-Dienst, die Anwendung bleibt ganz ohne Netzwerkzugriff.
+ *  Erlaubt ist nur https:// – http:// ausschließlich für localhost/127.0.0.1 (Tests). */
+function feedbackUrl() {
+  let url = process.env.FEEDBACK_URL;
+  if (url == null) { try { url = JSON.parse(read('feedback.config.json')).url; } catch (e) { url = ''; } }
+  url = String(url || '').trim();
+  if (!url) return '';
+  const u = new URL(url);
+  const local = u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !local) throw new Error('Die Feedback-Adresse muss mit https:// beginnen: ' + url);
+  return u.href;
+}
+
+/** Anwendungsskript (alle Module ab src/js/app.js) mit eingebetteten Demodaten und der Feedback-Adresse. */
 function appScript() {
   const demo = fs.readFileSync(path.join(root, 'testdaten/Testdaten_Personalplanung.xlsx')).toString('base64');
   const js = bundle({entryPoints: [path.join(root, 'src/js/app.js')]});
-  return put(js, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, "'" + demo + "'", 'src/js/main.js');
+  const withDemo = put(js, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, "'" + demo + "'", 'src/js/main.js');
+  return put(withDemo, /(['"])\/\*FEEDBACK_URL\*\/\1/, JSON.stringify(feedbackUrl()), 'src/js/feedback.js');
 }
 
 function buildHtml() {
   let html = read('src/index.html');
+  const fb = feedbackUrl();   // Netzwerk nur zum Feedback-Dienst – und nur, wenn einer eingetragen ist
+  if (fb) html = put(html, /connect-src 'none'(?=; form-action)/, 'connect-src ' + new URL(fb).origin, 'src/index.html CSP');
   html = put(html, '<style>/*CSS*/</style>', '<style>\n' + read('src/styles.css') + '</style>', 'src/index.html');
   html = put(html, '<script>/*XLSX*/</script>', '<script>' + safe(read('node_modules/xlsx/dist/xlsx.core.min.js')) + '</script>', 'src/index.html');
   html = put(html, '<script>/*CHARTJS*/</script>', '<script>' + safe(read('node_modules/chart.js/dist/chart.umd.js')) + '</script>', 'src/index.html');
@@ -48,4 +65,4 @@ if (require.main === module) {
   console.log('Personalplanung_IuI.html geschrieben,', (html.length / 1024).toFixed(0), 'KB');
 }
 
-module.exports = {buildHtml, appScript, bundle, OUT};
+module.exports = {buildHtml, appScript, bundle, feedbackUrl, OUT};
