@@ -11,10 +11,16 @@ test('Personalplanung_IuI.html entspricht dem Quelltext (sonst: npm run build)',
   assert.ok(buildHtml() === committed, 'Personalplanung_IuI.html ist veraltet – bitte „npm run build“ ausführen und mit einchecken.');
 });
 
-test('Content-Security-Policy verbietet Netzwerkverbindungen', () => {
+test('Content-Security-Policy verbietet Netzwerkverbindungen (außer zum eingetragenen Feedback-Dienst)', () => {
   const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(committed);
   assert.ok(csp, 'CSP-Meta-Tag fehlt');
-  const p = csp[1];
+  let p = csp[1];
+  const fb = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'feedback.config.json'), 'utf8')).url;
+  if (fb) {
+    const origin = new URL(fb).origin;
+    assert.ok(p.includes(`connect-src ${origin};`), 'connect-src muss genau die Feedback-Adresse enthalten');
+    p = p.replace(`connect-src ${origin};`, "connect-src 'none';");
+  }
   assert.match(p, /default-src 'none'/);
   assert.match(p, /connect-src 'none'/);
   assert.match(p, /form-action 'none'/);
