@@ -72,3 +72,7 @@ test('Feedback: eingetragene Adresse öffnet connect-src nur für genau diese He
     assert.throws(() => buildHtml(), /https/);
   } finally { if (old == null) delete process.env.FEEDBACK_URL; else process.env.FEEDBACK_URL = old; }
 });
+
+test('Hinweis auf die Nachfolgeanwendung steht in der Seite', () => {
+  assert.match(buildHtml(), /class="umzug"[^\n]*https:\/\/kamo23de\.github\.io\/facultymanagement\//);
+});
